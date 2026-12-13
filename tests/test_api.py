@@ -26,7 +26,7 @@ def test_analyze_contract_txt():
     assert isinstance(data["clauses"], list)
 
 def test_analyze_invalid_file_type():
-    file_payload = ("test_image.png", io.BytesIO(b"dummy image data"), "image/png")
+    file_payload = ("malware.exe", io.BytesIO(b"dummy binary data"), "application/octet-stream")
     response = client.post("/analyze", files={"file": file_payload})
     assert response.status_code == 400
-    assert "Only PDF, DOCX, and TXT files are supported" in response.json()["detail"]
+    assert "Only PDF, DOCX, TXT, and supported image files" in response.json()["detail"]

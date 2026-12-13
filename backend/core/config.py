@@ -20,4 +20,12 @@ TOKEN_EXPIRATION_SECONDS = 60 * 60 * 24 * 7  # 7 days
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # Supported file formats
-ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif", ".webp"}
+DOCULATTICE_EXTENSIONS = {".pdf"} | IMAGE_EXTENSIONS
+ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"} | IMAGE_EXTENSIONS
+
+# DocuLattice microservice integration
+USE_DOCULATTICE = os.getenv("USE_DOCULATTICE", "true").strip().lower() in {"1", "true", "yes", "on"}
+DOCULATTICE_URL = os.getenv("DOCULATTICE_URL", "http://127.0.0.1:8001").rstrip("/")
+DOCULATTICE_API_KEY = os.getenv("DOCULATTICE_API_KEY", "").strip()
+DOCULATTICE_TIMEOUT = float(os.getenv("DOCULATTICE_TIMEOUT", "60.0"))

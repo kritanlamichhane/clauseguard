@@ -9,7 +9,7 @@ from backend.core.database import save_analysis_history
 from backend.core.dependencies import get_optional_user
 from backend.core.rate_limiter import RateLimitExceeded
 from backend.pipeline import (
-    extract_text,
+    extract_document,
     clean_text,
     segment_into_clauses,
     extract_entities,
@@ -38,7 +38,10 @@ async def analyze_contract(
     # Validate file type
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=400, detail="Only PDF, DOCX, and TXT files are supported.")
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF, DOCX, TXT, and supported image files (PNG, JPG, TIFF, WEBP, BMP) are supported.",
+        )
 
     # Save uploaded file with a unique name
     unique_name = f"{uuid.uuid4()}{file_ext}"
@@ -48,8 +51,12 @@ async def analyze_contract(
         shutil.copyfileobj(file.file, buffer)
 
     try:
-        # Step 1-3: extract, clean, segment
-        raw_text = extract_text(file_path)
+        # Step 1-3: extract (via DocuLattice for PDF/images when available), clean, segment
+        try:
+            raw_text, structured_clauses, extraction_source = extract_document(file_path)
+        except RuntimeError as doc_err:
+            raise HTTPException(status_code=503, detail=str(doc_err))
+
         if not raw_text or not raw_text.strip():
             raise HTTPException(
                 status_code=400,
@@ -57,24 +64,44 @@ async def analyze_contract(
             )
 
         cleaned = clean_text(raw_text)
-        clauses = segment_into_clauses(cleaned)
-        if not clauses:
-            clauses = [cleaned] if cleaned else []
+        if structured_clauses:
+            clause_items = [
+                {**item, "text": clean_text(item["text"])}
+                for item in structured_clauses
+                if item.get("text") and clean_text(item["text"])
+            ]
+        else:
+            raw_clauses = segment_into_clauses(cleaned)
+            if not raw_clauses:
+                raw_clauses = [cleaned] if cleaned else []
+            clause_items = [{"text": c} for c in raw_clauses]
 
         # Step 4: entities (whole-contract level)
         entities = extract_entities(cleaned)
 
         # Step 5-8: compile clauses and analyze in a single batch
         processed_clauses = []
-        for clause in clauses:
+        for item in clause_items:
+            clause_text = item["text"]
             processed_clauses.append({
-                "text": clause,
-                "classification": predict_clause_type(clause),
-                "rule_matches": flag_clause(clause),
-                "similarity_match": find_similar_risky_clause(clause)
+                "text": clause_text,
+                "classification": predict_clause_type(clause_text),
+                "rule_matches": flag_clause(clause_text),
+                "similarity_match": find_similar_risky_clause(clause_text),
             })
 
         clause_results, summary = analyze_contract_batch(processed_clauses)
+
+        # Attach optional DocuLattice layout metadata to each clause result
+        for idx, result in enumerate(clause_results):
+            if idx < len(clause_items):
+                meta = clause_items[idx]
+                if "page_num" in meta:
+                    result["page_num"] = meta["page_num"]
+                if "bbox_norm" in meta:
+                    result["bbox_norm"] = meta["bbox_norm"]
+                if "is_table" in meta:
+                    result["is_table"] = meta["is_table"]
 
         # Step 9: scoring
         score = calculate_risk_score(clause_results)
@@ -83,7 +110,8 @@ async def analyze_contract(
 
         report_data = {
             "file_name": file.filename,
-            "total_clauses": len(clauses),
+            "extraction_source": extraction_source,
+            "total_clauses": len(clause_results),
             "risk_score": score,
             "risk_label": label,
             "risk_breakdown": counts,
@@ -101,7 +129,7 @@ async def analyze_contract(
                     file_name=file.filename,
                     risk_score=score,
                     risk_label=label,
-                    total_clauses=len(clauses),
+                    total_clauses=len(clause_results),
                     risk_breakdown=counts,
                     entities=entities,
                     summary=summary,

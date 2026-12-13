@@ -1,5 +1,10 @@
 from backend.pipeline.constants import RISKY_REFERENCE_CLAUSES, RISK_PATTERNS
-from backend.pipeline.extractor import extract_text, extract_from_pdf, extract_from_docx
+from backend.pipeline.extractor import extract_text, extract_from_pdf, extract_from_docx, extract_document
+from backend.pipeline.doculattice_client import (
+    check_doculattice_health,
+    parse_with_doculattice,
+    doculattice_schema_to_clauses,
+)
 from backend.pipeline.cleaner import clean_text
 from backend.pipeline.segmenter import segment_into_clauses, split_into_sentences
 from backend.pipeline.ner import extract_entities

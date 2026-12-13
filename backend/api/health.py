@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 from backend.core.rate_limiter import gemini_rate_limiter
+from backend.pipeline.doculattice_client import check_doculattice_health
 
 router = APIRouter(tags=["Health"])
 
@@ -14,3 +15,9 @@ def health_check():
 def rate_limiter_status():
     """Returns current Gemini API quota usage (useful for monitoring)."""
     return gemini_rate_limiter.status()
+
+
+@router.get("/health/doculattice")
+def doculattice_health():
+    """Returns connectivity and readiness status for the DocuLattice layout service."""
+    return check_doculattice_health()
