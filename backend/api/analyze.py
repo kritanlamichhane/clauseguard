@@ -16,6 +16,7 @@ from backend.pipeline import (
     flag_clause,
     predict_clause_type,
     find_similar_risky_clause,
+    explain_clause_prediction,
     analyze_contract_batch,
     calculate_risk_score,
     count_risk_levels,
@@ -83,17 +84,27 @@ async def analyze_contract(
         processed_clauses = []
         for item in clause_items:
             clause_text = item["text"]
+            classification = predict_clause_type(clause_text)
+            rule_matches = flag_clause(clause_text)
+            similarity_match = find_similar_risky_clause(clause_text)
+            xai = explain_clause_prediction(clause_text, rule_matches=rule_matches)
             processed_clauses.append({
                 "text": clause_text,
-                "classification": predict_clause_type(clause_text),
-                "rule_matches": flag_clause(clause_text),
-                "similarity_match": find_similar_risky_clause(clause_text),
+                "classification": classification,
+                "rule_matches": rule_matches,
+                "similarity_match": similarity_match,
+                "xai": xai,
             })
 
         clause_results, summary = analyze_contract_batch(processed_clauses)
 
-        # Attach optional DocuLattice layout metadata to each clause result
+        # Attach optional DocuLattice layout metadata & XAI highlights to each clause result
         for idx, result in enumerate(clause_results):
+            if idx < len(processed_clauses):
+                xai = processed_clauses[idx].get("xai") or {}
+                result["xai_highlights"] = xai.get("highlights", [])
+                result["xai_method"] = xai.get("method", "none")
+                result["classification_confidence"] = processed_clauses[idx]["classification"].get("confidence", 0.0)
             if idx < len(clause_items):
                 meta = clause_items[idx]
                 if "page_num" in meta:

@@ -148,6 +148,9 @@ Also, write a 2-3 sentence overall plain-English summary of the contract's risks
         for idx, item in enumerate(processed_clauses_list):
             rule_matches = item.get("rule_matches", [])
             similarity_match = item.get("similarity_match")
+            xai = item.get("xai") or {}
+            highlights = xai.get("highlights") or []
+            top_terms = ", ".join(f"'{h['phrase']}'" for h in highlights[:3])
 
             highest_risk = "safe"
             risk_type = "Safe"
@@ -158,11 +161,16 @@ Also, write a 2-3 sentence overall plain-English summary of the contract's risks
                 highest_risk = rule_matches[0].get("risk_level", "low").lower()
                 risk_type = rule_matches[0].get("risk_type", "Rule Violation")
                 explanation = f"Flagged by rule: {risk_type}."
+                if top_terms:
+                    explanation += f" Key terms: {top_terms}."
                 recommendation = "Review clause carefully."
-            elif similarity_match and similarity_match.get("similarity_score", 0) > 0.8:
-                highest_risk = "medium"
+            elif similarity_match and similarity_match.get("similarity_score", 0) >= 0.65:
+                highest_risk = similarity_match.get("risk_level", "medium").lower()
                 risk_type = similarity_match.get("risk_type", "Similar Risk")
-                explanation = f"Semantically similar to known risk: {risk_type}."
+                score_val = similarity_match.get("similarity_score", 0)
+                explanation = f"Semantically similar to known risk: {risk_type} (score: {score_val})."
+                if top_terms:
+                    explanation += f" Key terms: {top_terms}."
                 recommendation = "Verify if terms are acceptable."
 
             clause_results[idx].update({

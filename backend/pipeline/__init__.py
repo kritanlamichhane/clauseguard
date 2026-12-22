@@ -19,4 +19,5 @@ from backend.pipeline.similarity import (
     get_embedding
 )
 from backend.pipeline.analyzer import analyze_contract_batch, generate_contract_summary
+from backend.pipeline.explainer import explain_clause_prediction
 from backend.pipeline.scorer import calculate_risk_score, count_risk_levels, get_risk_label
