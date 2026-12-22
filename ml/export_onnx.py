@@ -50,6 +50,7 @@ def main():
             "logits": {0: "batch_size"},
         },
         opset_version=17,
+        dynamo=False,
     )
 
     if args.quantize:

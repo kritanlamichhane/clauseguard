@@ -36,7 +36,7 @@ def compute_metrics(eval_pred):
 
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune Legal-BERT for ClauseGuard.")
-    parser.add_argument("--model-name", default="nlpaueb/legal-bert-base-uncased")
+    parser.add_argument("--model-name", default="BAAI/bge-base-en-v1.5")
     parser.add_argument("--splits-dir", default="data/training_data/splits")
     parser.add_argument("--output-dir", default="models/legal-bert-clause-classifier")
     parser.add_argument("--epochs", type=int, default=4)
@@ -92,7 +92,7 @@ def main():
         gradient_accumulation_steps=args.grad_accum,
         learning_rate=args.lr,
         weight_decay=0.01,
-        warmup_ratio=0.1,
+        warmup_steps=50,
         fp16=use_cuda,
         eval_strategy="epoch",
         save_strategy="epoch",
