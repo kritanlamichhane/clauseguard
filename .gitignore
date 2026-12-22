@@ -29,3 +29,9 @@ uploads/*
 *.sqlite
 *.sqlite3
 data/*.db
+
+# ML Training Artifacts & Checkpoints
+models/
+data/training_data/splits/
+data/clause_classifier_onnx/
+.venv_train/

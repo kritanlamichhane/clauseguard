@@ -21,6 +21,8 @@ scikit-learn              # TF-IDF vectorizer + Logistic Regression classifier
 pandas                    # CSV loading for training data
 numpy                     # Array operations & vectorized matrix dot products
 joblib                    # Model serialization
+onnxruntime               # Fast CPU inference for ONNX embeddings & Legal-BERT
+transformers              # Tokenizers & model utilities
 
 # ── Google Gemini LLM ─────────────────────────────────────────────────────────
 google-genai              # Modern Gemini SDK

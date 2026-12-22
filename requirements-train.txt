@@ -1,0 +1,10 @@
+# Training & ONNX Export Dependencies for ClauseGuard (Phase 2)
+# Install with: uv pip install -r requirements-train.txt --torch-backend=auto
+torch
+transformers
+datasets
+accelerate
+onnxruntime
+onnxscript
+scikit-learn
+pandas

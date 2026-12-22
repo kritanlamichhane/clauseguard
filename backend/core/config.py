@@ -8,6 +8,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 DATA_DIR = os.path.join(BASE_DIR, "data")
 UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 MODEL_DIR = os.path.join(DATA_DIR, "onnx_model")
+CLASSIFIER_ONNX_DIR = os.path.join(DATA_DIR, "clause_classifier_onnx")
 DB_PATH = os.path.join(DATA_DIR, "clauseguard.db")
 
 # Ensure required runtime directories exist
